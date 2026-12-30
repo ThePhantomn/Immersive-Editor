@@ -63,4 +63,10 @@ This mod can be built just like any other Geode mod. For more information, see t
 geode build
 ```
 
-Some Geode-specific macros don't compile on MSVC. If you're having issues, try using Clang.
+Some Geode-specific macros don't compile on MSVC. If you're having issues, try using Clang.  
+
+
+
+
+
+
