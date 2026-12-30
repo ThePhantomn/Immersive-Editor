@@ -133,21 +133,14 @@ void CheckboxPopup::createOption(CCMenu* menu, const CheckboxOption& option) {
     node->addChild(label);
 
     if (option.m_description) {
-        // auto description = MultilineBitmapFont::createWithFont(
-        //     "chatFont.fnt", option.m_description.value(), 1.f, 500.f, { 0.f, 0.f }, 16, true
-        // );
         auto description = Label::create("chatFont.fnt", *option.m_description);
-        description->setMaxWidth(500.f);
-        description->setScale(.5f);
-        description->setOpacity(150);
-        // description->setLayout(
-        //     SimpleColumnLayout::create()
-        //         ->setMainAxisScaling(AxisScaling::Grow)
-        //         ->setCrossAxisScaling(AxisScaling::Grow)
-        //         ->setCrossAxisAlignment(CrossAxisAlignment::Start)
-        // );
-        description->updateLayout();
-        node->addChild(description);
+        if (description) {
+            description->setMaxWidth(500.f);
+            description->setScale(.5f);
+            description->setOpacity(150);
+            description->updateLayout();
+            node->addChild(description);
+        }
     }
 
     node->updateLayout();
