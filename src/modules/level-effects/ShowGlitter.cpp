@@ -1,0 +1,111 @@
+#include "ShowGlitter.hpp"
+#include "core/SettingManager.hpp"
+#include "events/PlaytestEvent.hpp"
+
+#include <Geode/binding/LevelEditorLayer.hpp>
+#include <Geode/modify/LevelEditorLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
+
+#include <Geode/Geode.hpp>
+using namespace geode::prelude;
+
+$bind_setting(g_showGlitter, "show-glitter");
+
+class $modify(SGLevelEditorLayer, LevelEditorLayer) {
+    struct Fields {
+        ListenerHandle playtestListener;
+        bool glitterVisible = false;
+        bool bgEffectEnabled = true;
+    };
+
+    $register_hooks("show-glitter");
+
+    $override
+    void postUpdate(float dt) {
+        LevelEditorLayer::postUpdate(dt);
+
+        CCSize winSize = CCDirector::get()->getWinSize();
+        CCPoint cameraCenter = winSize * 0.5f / m_gameState.m_cameraZoom;
+
+        m_glitterParticles->setPosition(cameraCenter + m_gameState.m_cameraPosition);
+    }
+};
+
+void toggleEditorGlitter(LevelEditorLayer* lel, bool visible) {
+        if (GameManager::get()->m_performanceMode) return;
+
+        auto modLel = static_cast<SGLevelEditorLayer*>(lel);
+        modLel->m_fields->glitterVisible = visible;
+
+        if (visible && modLel->m_fields->bgEffectEnabled) {
+            lel->m_glitterParticles->resumeSystem();
+        } else {
+            lel->m_glitterParticles->stopSystem();
+        }
+    }
+
+class $modify(GJBaseGameLayer) {
+    $register_hooks("show-glitter");
+
+    $override
+    void playerWillSwitchMode(PlayerObject* player, GameObject* object) {
+        GJBaseGameLayer::playerWillSwitchMode(player, object);
+
+        auto lel = LevelEditorLayer::get();
+        if (!lel) return;
+
+        switch (object->m_objectType) {
+            case GameObjectType::ShipPortal:
+            case GameObjectType::UfoPortal:
+            case GameObjectType::WavePortal:
+            case GameObjectType::SwingPortal:
+                toggleEditorGlitter(lel, true);
+            default:
+                toggleEditorGlitter(lel, false);
+        }
+    }
+};
+
+$on_enable("show-glitter") {
+    LevelEditorLayer* lel = ctx.m_lel;
+
+    ctx.addEventListener(PlaytestEvent(), [lel](PlaytestMode mode) {
+        lel->m_glitterParticles->setVisible(!mode.isNot());
+
+        if (mode.isNot()) {
+            lel->m_glitterParticles->resetSystem();
+            lel->m_glitterParticles->stopSystem();
+        }
+    });
+
+    lel->m_glitterParticles = CCParticleSystemQuad::create("glitterEffect.plist", false);
+
+    lel->m_objectLayer->addChild(lel->m_glitterParticles);
+    lel->m_glitterParticles->setVisible(false);
+    lel->m_glitterParticles->stopSystem();
+
+    ccColor4F color = to4F(to4B(lel->m_player1->m_playerColor1));
+    lel->m_glitterParticles->setStartColor(color);
+    lel->m_glitterParticles->setEndColor(color);
+
+    lel->m_glitterParticles->setPositionType(kCCPositionTypeRelative);
+}
+
+$on_disable("show-glitter") {
+    LevelEditorLayer* lel = ctx.m_lel;
+
+    if (lel->m_glitterParticles) {
+        lel->m_glitterParticles->removeFromParent();
+        lel->m_glitterParticles = nullptr;
+    }
+}
+
+void toggleBGEffectVisibility(bool visible) {
+    if (!g_showGlitter) return;
+
+    auto lel = LevelEditorLayer::get();
+    if (!lel) return;
+
+    static_cast<SGLevelEditorLayer*>(lel)->m_fields->bgEffectEnabled = visible;
+    lel->toggleGlitter(static_cast<SGLevelEditorLayer*>(lel)->m_fields->glitterVisible);
+}
