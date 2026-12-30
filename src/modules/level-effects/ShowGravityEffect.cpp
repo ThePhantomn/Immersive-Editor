@@ -86,7 +86,7 @@ class $modify(GJBaseGameLayer) {
         if (
             !ie::inEditor() ||
             sameFlip ||
-            player->m_lastActivatedPortal->m_hasNoEffects
+            (player->m_lastActivatedPortal && player->m_lastActivatedPortal->m_hasNoEffects)
         ) return;
 
         playEditorGravityEffect(modify_cast<LevelEditorLayer*>(this), flip);
